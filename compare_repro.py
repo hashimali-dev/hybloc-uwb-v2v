@@ -1,6 +1,6 @@
 """Compare a re-run (rows in work/.cache) with the published per-run results in results_published/.
-Run after run_all.sh. Prints, per file, the number of rows and the largest absolute difference
-(run-time columns excluded). Exact reproduction gives 0.0 everywhere."""
+Run after run_all.sh. Prints, per file, the number of rows and the largest difference relative to max(1, |published value|)
+(run-time columns excluded). CSV storage limits agreement to about 1e-15 relative."""
 import json, numpy as np, pandas as pd
 from paths import CACHE, PUBLISHED, RESULTS
 
@@ -26,9 +26,10 @@ for raw, pub, keys, filt in CHECKS:
             a = a[a['mode'] == mode]
         m = a.merge(b, on=keys, suffixes=('_pub', '_new'))
         cols = [c for c in METRICS if f'{c}_pub' in m and f'{c}_new' in m]
-        diff = {c: float(np.nanmax(np.abs(m[f'{c}_pub'].astype(float) - m[f'{c}_new'].astype(float)))) for c in cols}
+        diff = {c: float(np.nanmax(np.abs(m[f'{c}_pub'].astype(float) - m[f'{c}_new'].astype(float))
+                               / np.maximum(1.0, np.abs(m[f'{c}_pub'].astype(float))))) for c in cols}
         report.append(dict(raw=raw, published=pub, part=str(filt[1]) if filt else '', rows_published=len(a), rows_new=len(b),
-                           rows_matched=len(m), max_abs_diff=max(diff.values()) if diff else None))
+                           rows_matched=len(m), max_rel_diff=max(diff.values()) if diff else None))
     except FileNotFoundError as ex:
         report.append(dict(raw=raw, published=pub, part=str(filt[1]) if filt else '', missing=str(ex.filename)))
 json.dump(report, open(RESULTS / 'reproduction_report.json', 'w'), indent=1)
