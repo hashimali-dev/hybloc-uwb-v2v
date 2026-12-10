@@ -1,0 +1,7 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the accompanying article."
+title: "HybLoc: gated and cooperative UWB localization of vehicles in GNSS-denied car parks — simulator, estimators and results"
+authors:
+  - name: "[Author names to be added]"
+license: MIT
+repository-code: "https://github.com/hashimali-dev/hybloc-uwb-v2v"

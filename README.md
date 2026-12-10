@@ -1,0 +1,55 @@
+# HybLoc — gated and cooperative UWB localization of vehicles in GNSS-denied car parks
+
+Simulator, estimators, experiment scripts and published per-run results of the article
+*"HybLoc: Gated and Cooperative UWB Localization of Vehicles in GNSS-Denied Car Parks — A Reproducible Monte Carlo Evaluation"*.
+
+The code was written with AI assistance (Claude, Anthropic); see the article's AI-use declaration.
+
+## Contents
+
+| File | Purpose |
+|---|---|
+| `hybloc_v3.py` | Simulator (car park, vehicles, UWB/odometry/V2V sensing, NLOS) and all estimators (DR, LS, EKF, UKF, MCC-UKF, UKF+G, CI, HybLoc) |
+| `hybloc_ext.py` | Centralized reference filter and posterior Cramér–Rao bound |
+| `tune_v3.py` | Tuning set (seeds 900,000+) |
+| `run_v3.py`, `run_net.py` | Test set B: core scenarios, sweeps (2,000,000+ / 2,500,000+) and network experiment (3,000,000+) |
+| `run_stress.py` | Test set C: stress tests and ablations (4,000,000+) |
+| `run_ext.py` | Protocol `prereg_D.md`: test set D (5,000,000+), centralized reference, PCRLB |
+| `run_ext2.py` | Exploratory: centralized reference with matched information, MCC-HybLoc |
+| `analyse_*.py`, `figs_*.py` | Tables (CSV) and figures |
+| `make_pools.py`, `check_obstacles.py` | Derive the empirical UWB error pools from the UTIL dataset, and check the obstacle geometry |
+| `compare_repro.py` | Compare a re-run with `results_published/` |
+| `results_published/` | Per-run results, summaries and figures as published |
+
+## Reproduce everything
+
+```bash
+python -m pip install -r requirements.txt
+# optional, for test set D and the PCRLB/centralized analyses (about 1.9 GB download):
+#   download dataset.7z from https://github.com/utiasDSL/util-uwb-dataset/releases (tag dataset-v1.0)
+#   extract dataset/identification-dataset, then:
+python make_pools.py <path>/identification-dataset data_util/pools
+python check_obstacles.py <path>/identification-dataset
+./run_all.sh          # several hours on 2 cores; checkpoints let you stop and resume
+```
+
+`run_all.sh` writes raw rows to `work/.cache/`, tables and figures to `results/`, and `results/reproduction_report.json`,
+which lists for every experiment the number of matched runs and the largest absolute difference from `results_published/`.
+On the machine used for the article the re-run was exact. Between computing environments, floating-point differences of
+about 1e-12 can change the course of runs in which a CI baseline diverges; all other values agree to within 1e-9.
+
+Environment of the article: Python 3.13, numpy 2.5, scipy 1.18, pandas 3.0, matplotlib 3.11, Linux, 2 CPU cores.
+
+## Data
+
+The UTIL UWB dataset (Zhao et al., *IJRR* 43(10), 2024, doi:10.1177/02783649241230640) is not redistributed here;
+`make_pools.py` derives the error pools from your own download. Please cite the dataset if you use test set D.
+
+## Figure numbering
+
+In the article: `fig7_network.png` = Fig. 6, `fig6_ego_outage_timeline.png` = Fig. 7,
+`fig9_empirical_errors.png` = Fig. 8, `fig8_bound.png` = Fig. 9.
+
+## Licence
+
+MIT (see `LICENSE`). Change it before publishing if your institution requires another licence.

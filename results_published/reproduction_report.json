@@ -1,0 +1,81 @@
+[
+ {
+  "file": "v3B_rows.json",
+  "rows_orig": 6000,
+  "rows_new": 6000,
+  "same_keys": true,
+  "max_abs_diff": 0.0,
+  "worst_by_col": {
+   "rmse": 0.0,
+   "median": 0.0,
+   "p95": 0.0,
+   "max": 0.0,
+   "anees": 0.0,
+   "failed": 0.0
+  },
+  "nan_mismatch": {
+   "rmse": 0,
+   "median": 0,
+   "p95": 0,
+   "max": 0,
+   "anees": 0,
+   "failed": 0
+  }
+ },
+ {
+  "file": "net_rows.json",
+  "rows_orig": 2400,
+  "rows_new": 2400,
+  "same_keys": true,
+  "max_abs_diff": 0.0,
+  "worst_by_col": {
+   "p95": 0.0,
+   "median": 0.0,
+   "max": 0.0,
+   "rmse": 0.0,
+   "anees": 0.0,
+   "failed": 0.0
+  },
+  "nan_mismatch": {
+   "p95": 0,
+   "median": 0,
+   "max": 0,
+   "rmse": 0,
+   "anees": 0,
+   "failed": 0
+  }
+ },
+ {
+  "file": "stress_rows.json",
+  "rows_orig": 2000,
+  "rows_new": 2000,
+  "same_keys": true,
+  "max_abs_diff": 0.0,
+  "worst_by_col": {
+   "rmse": 0.0,
+   "median": 0.0,
+   "p95": 0.0,
+   "max": 0.0,
+   "anees": 0.0,
+   "failed": 0.0,
+   "corr_los": 0.0
+  },
+  "nan_mismatch": {
+   "rmse": 0,
+   "median": 0,
+   "p95": 0,
+   "max": 0,
+   "anees": 0,
+   "failed": 0,
+   "corr_los": 0
+  }
+ },
+ {
+  "file": "tune_v3.json",
+  "max_abs_diff_p95_by_family": {
+   "ci_strict": 5.455635943008019e-13,
+   "ci": 69.98818905022415,
+   "mcc": 2.0496798702751562e-10
+  }
+ }
+]
