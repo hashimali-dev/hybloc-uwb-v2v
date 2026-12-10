@@ -103,6 +103,36 @@ def nlos_chain(rng, n, na, p_nlos, mean):
     return nl
 
 
+def emp_block_errors(rng, n, na, p_nlos, emp):
+    """Test set E: like emp_errors, but each anchor's LOS noise is a contiguous sequence from one
+    randomly chosen LOS test file (recorded order kept, wrapping around), and each NLOS episode
+    uses a contiguous sequence from one file of a uniformly chosen material. Global LOS median
+    removed and LOS noise scaled by 1/sqrt(2) as in test set D; per-file offsets are kept."""
+    los_files, nlos_files = emp["los"], emp["nlos"]          # lists of 1-D arrays; nlos: list per material
+    p_exit = DT / 2.0
+    p_enter = p_exit * p_nlos / max(1 - p_nlos, 1e-9)
+    noise = np.empty((n, na))
+    for a in range(na):
+        s = los_files[rng.integers(len(los_files))]; i0 = rng.integers(len(s))
+        noise[:, a] = s[(i0 + np.arange(n)) % len(s)]
+    def start_episode():
+        mat = nlos_files[rng.integers(len(nlos_files))]
+        s = mat[rng.integers(len(mat))]
+        return s, int(rng.integers(len(s)))
+    state = rng.random(na) < p_nlos
+    cur = [start_episode() for _ in range(na)]; pos = np.zeros(na, int)
+    nl = np.zeros((n, na)); U = rng.random((n, na))
+    for k in range(n):
+        enter = (~state) & (U[k] < p_enter)
+        state = np.where(state, U[k] >= p_exit, enter)
+        for a in np.flatnonzero(enter):
+            cur[a] = start_episode(); pos[a] = 0
+        for a in np.flatnonzero(state):
+            s, i0 = cur[a]; v = s[(i0 + pos[a]) % len(s)]; pos[a] += 1
+            nl[k, a] = v if v != 0 else 1e-12
+    return nl, noise
+
+
 def emp_errors(rng, n, na, p_nlos, emp):
     """Markov LOS/NLOS process as in nlos_chain; per-epoch LOS noise resampled from the empirical
     LOS pool, NLOS episode bias resampled from the empirical NLOS pools (material chosen uniformly)."""
@@ -133,7 +163,10 @@ def sense(rng, t, xy, p):
     w_m = w + p["gyro_bias"] + rng.normal(0, p["sig_w"], n)
     anch_true = p.get("anch_true", ANCH)
     true_r = np.sqrt(((xy[:, None, :] - anch_true[None]) ** 2).sum(-1) + DZ2)
-    if p.get("emp") is not None:        # test set D: empirical LOS noise and NLOS biases (UTIL data)
+    if p.get("emp_block") is not None:  # test set E: contiguous blocks of measured errors
+        nl, los_noise = emp_block_errors(rng, n, len(ANCH), p["p_nlos"], p["emp_block"])
+        r = true_r + los_noise + nl
+    elif p.get("emp") is not None:        # test set D: empirical LOS noise and NLOS biases (UTIL data)
         nl, los_noise = emp_errors(rng, n, len(ANCH), p["p_nlos"], p["emp"])
         r = true_r + los_noise + nl
     else:
@@ -283,6 +316,37 @@ def mcc_update(x, P, z, pts, dz, Rdiag, sigma, iters=5, eps=1e-6):
     return xt, psd(Pn)
 
 
+def huber_update(x, P, z, pts, dz, Rdiag, c=1.345, iters=5, eps=1e-6):
+    """Huber-based UKF update (Karlgaard and Schaub's Huber filter with the UKF's statistical
+    linearisation): iteratively re-weighted least squares on the stacked, whitened prior and
+    measurement residuals, with the standard Huber constant c = 1.345 (not tuned)."""
+    X = UTr.sigma(x, P)
+    Z = ranges(X[:, :2], pts, dz)
+    zh = UTr.Wm @ Z; dZ = Z - zh
+    Pxz = (UTr.Wc[:, None] * (X - x)).T @ dZ
+    H = np.linalg.solve(P, Pxz).T
+    R = np.diag(Rdiag)
+    Bp = np.linalg.cholesky(psd(P, 1e-12) + 1e-12 * np.eye(NX)); Br = np.diag(np.sqrt(Rdiag))
+    Bpi = np.linalg.inv(Bp); Bri = np.diag(1 / np.sqrt(Rdiag))
+    y = z - zh + H @ x
+    D = np.r_[Bpi @ x, Bri @ y]; Wm_ = np.vstack([Bpi, Bri @ H])
+    xt = x.copy(); K = P @ H.T @ np.linalg.pinv(H @ P @ H.T + R)
+    for _ in range(iters):
+        e = np.abs(D - Wm_ @ xt)
+        g = np.where(e <= c, 1.0, c / np.maximum(e, 1e-12))
+        Cx, Cy = g[:NX], g[NX:]
+        Pt = Bp @ np.diag(1 / Cx) @ Bp.T
+        Rt = Br @ np.diag(1 / Cy) @ Br.T
+        K = Pt @ H.T @ np.linalg.pinv(H @ Pt @ H.T + Rt)
+        xn = x + K @ (z - zh)
+        if np.linalg.norm(xn - xt) / max(np.linalg.norm(xt), 1e-9) <= eps:
+            xt = xn; break
+        xt = xn
+    I_KH = np.eye(NX) - K @ H
+    Pn = I_KH @ P @ I_KH.T + K @ R @ K.T
+    return xt, psd(Pn)
+
+
 CHI2_2 = 9.21          # chi-square 2 DoF, 99 %
 
 
@@ -338,6 +402,8 @@ def run_filter(d, p, kind="UKF", nbr=None, v2v=None, seed=0, nees=None):
                 x = x + K @ (z - zh); IKH = np.eye(NX) - K @ H; P = psd(IKH @ P @ IKH.T + K @ np.diag(Rd) @ K.T)
             elif kind == "MCC":
                 x, P = mcc_update(x, P, z, pts, dz, Rd, p["mcc_sigma"])
+            elif kind == "HUBER":
+                x, P = huber_update(x, P, z, pts, dz, Rd)
             elif kind == "MCCG":  # gate + re-acquisition, then MCC on the kept ranges
                 keep = innov(x, P, z, pts, dz, Rd) < CHI2_1
                 if not keep.any():
@@ -456,6 +522,8 @@ def run_methods(sim, p, methods=ALL):
         elif m == "HybLoc": pos, cov, _ = run_filter(d, p, "UKFG", nbr, "naive")
         elif m == "HybLoc-2Hz": pos, cov, _ = run_filter(d, dict(p, v2v_every=5), "UKFG", nbr, "naive")
         elif m == "MCC-UKF+G": pos, cov, _ = run_filter(d, p, "MCCG")
+        elif m == "Huber-UKF": pos, cov, _ = run_filter(d, p, "HUBER")
+        elif m == "MCC-HybLoc": pos, cov, _ = run_filter(d, p, "MCC", nbr, "naive")
         elif m == "UKF+G-noR": pos, cov, _ = run_filter(d, dict(p, reacq_n=10**9), "UKFG")
         elif m == "HybLoc-noC": pos, cov, _ = run_filter(d, dict(p, corr_check=False), "UKFG", nbr, "naive")
         elif m == "CI-plain": pos, cov, _ = run_filter(d, dict(p, ci_strict=False), "UKFG", nbr, "ci")

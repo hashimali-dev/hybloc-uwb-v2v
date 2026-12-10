@@ -16,6 +16,7 @@ The code was written with AI assistance (Claude, Anthropic); see the article's A
 | `run_stress.py` | Test set C: stress tests and ablations (4,000,000+) |
 | `run_ext.py` | Protocol `prereg_D.md`: test set D (5,000,000+), centralized reference, PCRLB |
 | `run_ext2.py` | Exploratory: centralized reference with matched information, MCC-HybLoc |
+| `run_E.py`, `analyse_E.py` | Protocol `prereg_E.md`: confirmatory test set E (6,000,000+ / 6,500,000+ / 7,000,000+), Huber-UKF |
 | `analyse_*.py`, `figs_*.py` | Tables (CSV) and figures |
 | `make_pools.py`, `check_obstacles.py` | Derive the empirical UWB error pools from the UTIL dataset, and check the obstacle geometry |
 | `compare_repro.py` | Compare a re-run with `results_published/` |
@@ -29,6 +30,7 @@ python -m pip install -r requirements.txt
 #   download dataset.7z from https://github.com/utiasDSL/util-uwb-dataset/releases (tag dataset-v1.0)
 #   extract dataset/identification-dataset, then:
 python make_pools.py <path>/identification-dataset data_util/pools
+python make_pools_seq.py <path>/identification-dataset data_util/pools
 python check_obstacles.py <path>/identification-dataset
 ./run_all.sh          # several hours on 2 cores; checkpoints let you stop and resume
 ```
