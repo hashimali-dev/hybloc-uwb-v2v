@@ -1,7 +1,7 @@
-# HybLoc — gated and cooperative UWB localization of vehicles in GNSS-denied car parks
+# HybLoc — gating or correntropy? Loop-free cooperative UWB localization of vehicles in GNSS-denied car parks
 
 Simulator, estimators, experiment scripts and published per-run results of the article
-*"HybLoc: Gated and Cooperative UWB Localization of Vehicles in GNSS-Denied Car Parks — A Reproducible Monte Carlo Evaluation"*.
+*"Gating or Correntropy? Loop-Free Cooperative UWB Localization of Vehicles in GNSS-Denied Car Parks — A Reproducible Evaluation"*.
 
 The code was written with AI assistance (Claude, Anthropic); see the article's AI-use declaration.
 
@@ -16,6 +16,7 @@ The code was written with AI assistance (Claude, Anthropic); see the article's A
 | `run_stress.py` | Test set C: stress tests and ablations (4,000,000+) |
 | `run_ext.py` | Protocol `prereg_D.md`: test set D (5,000,000+), centralized reference, PCRLB |
 | `run_ext2.py` | Exploratory: centralized reference with matched information, MCC-HybLoc |
+| `run_F.py`, `analyse_F.py` | Protocol `prereg_F.md`: MCC in every vehicle (test-E seeds) and bias sweep (8,000,000+) |
 | `run_E.py`, `analyse_E.py` | Protocol `prereg_E.md`: confirmatory test set E (6,000,000+ / 6,500,000+ / 7,000,000+), Huber-UKF |
 | `analyse_*.py`, `figs_*.py` | Tables (CSV) and figures |
 | `make_pools.py`, `check_obstacles.py` | Derive the empirical UWB error pools from the UTIL dataset, and check the obstacle geometry |

@@ -495,7 +495,7 @@ def simulate(rng, p):
     n = len(nbs)
     est = np.zeros((t.size, n, 4)); cov = np.zeros((t.size, n, 2, 2))
     for j, d in enumerate(nbs):
-        pos, c, h = run_filter(d, p, "UKFG", seed=100 + j)
+        pos, c, h = run_filter(d, p, p.get("nb_kind", "UKFG"), seed=100 + j)
         est[:, j, :2] = pos; est[:, j, 2] = h; est[:, j, 3] = d["v_m"]; cov[:, j] = c
     if n:
         true_rho = np.stack([np.hypot(*(ego["xy"] - d["xy"]).T) for d in nbs], 1)
