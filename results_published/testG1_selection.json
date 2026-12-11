@@ -1,0 +1,33 @@
+{
+ "selected": "MCC-SF",
+ "table": [
+  {
+   "method": "MCC-F",
+   "gt5m": 4,
+   "gt1m": 9,
+   "meas_mean": 0.053914931975406186,
+   "eligible": true
+  },
+  {
+   "method": "MCC-S",
+   "gt5m": 2,
+   "gt1m": 5,
+   "meas_mean": 0.05490008783393374,
+   "eligible": true
+  },
+  {
+   "method": "MCC-SF",
+   "gt5m": 0,
+   "gt1m": 5,
+   "meas_mean": 0.05490008783393374,
+   "eligible": true
+  },
+  {
+   "method": "MCC-UKF",
+   "gt5m": 8,
+   "gt1m": 9,
+   "meas_mean": 0.053914931975406186,
+   "eligible": true
+  }
+ ]
+}

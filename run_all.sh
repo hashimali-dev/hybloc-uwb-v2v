@@ -12,6 +12,8 @@ if [ -f "${HYBLOC_POOLS:-data_util/pools}/los_tdoa_err.npy" ]; then
   python run_ext.py
   python run_ext2.py
   [ -f "${HYBLOC_POOLS:-data_util/pools}/seq_pools.npz" ] && python run_E.py && python analyse_E.py && python run_F.py && python analyse_F.py
+  python run_G.py && python analyse_G.py design && python run_G.py --test SF && python analyse_G.py test SF
+  python run_G3.py && python analyse_G3.py
 else
   echo "UTIL pools not found: skipping test set D, centralized reference and PCRLB (run_ext.py, run_ext2.py)"
 fi

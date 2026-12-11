@@ -286,9 +286,15 @@ def innov(x, P, z, pts, dz, Rdiag):
     return np.where(np.isfinite(out), out, np.inf)
 
 
-def mcc_update(x, P, z, pts, dz, Rdiag, sigma, iters=5, eps=1e-6):
+MCC_LAST = {"wmax": 1.0, "fallbacks": 0}
+
+
+def mcc_update(x, P, z, pts, dz, Rdiag, sigma, iters=5, eps=1e-6, swhiten=False):
     """Maximum-correntropy UKF update (fixed-point; Chen et al. 2017 MCKF with the UKF's
-    statistical linearisation, as in Wang et al. 2017)."""
+    statistical linearisation, as in Wang et al. 2017). With swhiten=True (protocol G), the
+    kernel weights of the range residuals are computed on residuals whitened by the innovation
+    standard deviation sqrt(diag(H P H^T + R)) instead of sqrt(R). The largest final range
+    weight is stored in MCC_LAST['wmax'] for the fallback safeguard."""
     X = UTr.sigma(x, P)
     Z = ranges(X[:, :2], pts, dz)
     zh = UTr.Wm @ Z; dZ = Z - zh
@@ -298,7 +304,8 @@ def mcc_update(x, P, z, pts, dz, Rdiag, sigma, iters=5, eps=1e-6):
     Bp = np.linalg.cholesky(psd(P, 1e-12) + 1e-12 * np.eye(NX)); Br = np.diag(np.sqrt(Rdiag))
     Bpi = np.linalg.inv(Bp); Bri = np.diag(1 / np.sqrt(Rdiag))
     y = z - zh + H @ x                                 # linearised measurement
-    D = np.r_[Bpi @ x, Bri @ y]; Wm_ = np.vstack([Bpi, Bri @ H])
+    Bwi = np.diag(1 / np.sqrt(np.diag(H @ P @ H.T) + Rdiag)) if swhiten else Bri
+    D = np.r_[Bpi @ x, Bwi @ y]; Wm_ = np.vstack([Bpi, Bwi @ H])
     xt = x.copy()
     for _ in range(iters):
         e = D - Wm_ @ xt
@@ -311,6 +318,7 @@ def mcc_update(x, P, z, pts, dz, Rdiag, sigma, iters=5, eps=1e-6):
         if np.linalg.norm(xn - xt) / max(np.linalg.norm(xt), 1e-9) <= eps:
             xt = xn; break
         xt = xn
+    MCC_LAST["wmax"] = float(Cy.max())
     I_KH = np.eye(NX) - K @ H
     Pn = I_KH @ P @ I_KH.T + K @ R @ K.T
     return xt, psd(Pn)
@@ -380,6 +388,7 @@ def run_filter(d, p, kind="UKF", nbr=None, v2v=None, seed=0, nees=None):
     out = np.empty((N, 2)); cov = np.empty((N, 2, 2)); head = np.empty(N)
     out[0], cov[0], head[0] = x[:2], P[:2, :2], x[2]
     rej = 0; ruw = p["sig_uwb"] ** 2 + 0.05 ** 2
+    MCC_LAST["fallbacks"] = 0
     for k in range(1, N):
         u = (d["v_m"][k - 1], d["w_m"][k - 1])
         if kind == "EKF":
@@ -404,6 +413,18 @@ def run_filter(d, p, kind="UKF", nbr=None, v2v=None, seed=0, nees=None):
                 x, P = mcc_update(x, P, z, pts, dz, Rd, p["mcc_sigma"])
             elif kind == "HUBER":
                 x, P = huber_update(x, P, z, pts, dz, Rd)
+            elif kind in ("MCCS", "MCCF", "MCCSF"):   # protocol G candidates
+                x0, P0_ = x.copy(), P.copy()
+                x, P = mcc_update(x, P, z, pts, dz, Rd, p["mcc_sigma"], swhiten=(kind != "MCCF"))
+                if kind != "MCCS":            # fallback safeguard
+                    if MCC_LAST["wmax"] < p.get("fb_wmin", 0.1):
+                        rej += 1
+                        if rej >= REACQ_N:    # MCC has rejected every range for N_r epochs
+                            P0_[:2, :2] += REACQ_VAR * np.eye(2)
+                            x, P = ut_update(x0, P0_, z, pts, dz, Rd); rej = 0
+                            MCC_LAST["fallbacks"] += 1
+                    else:
+                        rej = 0
             elif kind == "MCCG":  # gate + re-acquisition, then MCC on the kept ranges
                 keep = innov(x, P, z, pts, dz, Rd) < CHI2_1
                 if not keep.any():
@@ -524,6 +545,9 @@ def run_methods(sim, p, methods=ALL):
         elif m == "MCC-UKF+G": pos, cov, _ = run_filter(d, p, "MCCG")
         elif m == "Huber-UKF": pos, cov, _ = run_filter(d, p, "HUBER")
         elif m == "MCC-HybLoc": pos, cov, _ = run_filter(d, p, "MCC", nbr, "naive")
+        elif m in ("MCC-S", "MCC-F", "MCC-SF"): pos, cov, _ = run_filter(d, p, {"MCC-S": "MCCS", "MCC-F": "MCCF", "MCC-SF": "MCCSF"}[m])
+        elif m in ("MCC-S-HybLoc", "MCC-F-HybLoc", "MCC-SF-HybLoc"):
+            pos, cov, _ = run_filter(d, p, {"MCC-S-HybLoc": "MCCS", "MCC-F-HybLoc": "MCCF", "MCC-SF-HybLoc": "MCCSF"}[m], nbr, "naive")
         elif m == "UKF+G-noR": pos, cov, _ = run_filter(d, dict(p, reacq_n=10**9), "UKFG")
         elif m == "HybLoc-noC": pos, cov, _ = run_filter(d, dict(p, corr_check=False), "UKFG", nbr, "naive")
         elif m == "CI-plain": pos, cov, _ = run_filter(d, dict(p, ci_strict=False), "UKFG", nbr, "ci")

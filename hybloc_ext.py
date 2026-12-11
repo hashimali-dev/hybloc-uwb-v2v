@@ -143,3 +143,49 @@ def pcrlb(d, p, los_only=False):
         Pb = 0.5 * (Pb + Pb.T)
         out[k] = np.sqrt(Pb[0, 0] + Pb[1, 1])
     return out
+
+
+# ----------------------------------------------------------------------------- network PCRLB (protocol G3)
+def pcrlb_network(rng, p, los_only=True, v2v=True):
+    """Recursive PCRLB of the stacked state of all vehicles (same data as simulate_network for the
+    same rng state), with the true odometry noise, all LOS anchor ranges and every V2V pair within
+    v2v_max (variance sig_v2v^2/2, each pair once). Returns the trace of the ego position block (m^2) at every epoch."""
+    t, data, true, rho, ok, beacon = network_data(rng, p)
+    V = len(data); n = NX * V; N = t.size
+    s_true = 1 - 1 / (1 + p["v_scale"])
+    Pb = np.zeros((n, n))
+    for i, d in enumerate(data):
+        _, Pi = H.init_state(d, 100 + i); Pb[NX * i:NX * (i + 1), NX * i:NX * (i + 1)] = Pi
+    out = np.empty(N); out[0] = Pb[0, 0] + Pb[1, 1]
+    for k in range(1, N):
+        F = np.eye(n); Q = np.zeros((n, n))
+        for i, d in enumerate(data):
+            psi = d["psi"][k - 1]; vm = d["v_m"][k - 1]; v = vm * (1 - s_true); o = NX * i
+            F[o, o + 2] = -v * np.sin(psi) * H.DT; F[o + 1, o + 2] = v * np.cos(psi) * H.DT
+            F[o, o + 4] = -vm * np.cos(psi) * H.DT; F[o + 1, o + 4] = -vm * np.sin(psi) * H.DT; F[o + 2, o + 3] = -H.DT
+            G = np.array([[np.cos(psi) * H.DT * (1 - s_true), 0], [np.sin(psi) * H.DT * (1 - s_true), 0],
+                          [0, H.DT], [0, 0], [0, 0]])
+            Q[o:o + NX, o:o + NX] = G @ np.diag([p["sig_v"] ** 2, p["sig_w"] ** 2]) @ G.T
+        Pp = F @ Pb @ F.T + Q
+        rows = []; w = []
+        for i, d in enumerate(data):
+            m = d["avail"][k] & ~d["nlos"][k] if los_only else d["avail"][k].copy()
+            if m.any():
+                pts = H.ANCH[m]; pos = d["xy"][k]
+                r = H.ranges(pos, pts, np.full(len(pts), H.DZ2))[0]
+                Hm = np.zeros((len(pts), n)); Hm[:, NX * i:NX * i + 2] = (pos - pts) / r[:, None]
+                rows.append(Hm); w += [1 / p["sig_uwb"] ** 2] * len(pts)
+        for i in range(V):
+            for j in range(i + 1, V):
+                if v2v and ok[k, i, j]:
+                    u = true[k, i] - true[k, j]; u = u / np.linalg.norm(u)
+                    h = np.zeros((1, n)); h[0, NX * i:NX * i + 2] = u; h[0, NX * j:NX * j + 2] = -u
+                    rows.append(h); w.append(2 / p["sig_v2v"] ** 2)
+        if rows:
+            Hm = np.vstack(rows); J = Hm.T @ (np.array(w)[:, None] * Hm)
+            Pb = np.linalg.inv(np.linalg.inv(Pp) + J)
+        else:
+            Pb = Pp
+        Pb = 0.5 * (Pb + Pb.T)
+        out[k] = Pb[0, 0] + Pb[1, 1]
+    return out          # trace of the ego position block (m^2)

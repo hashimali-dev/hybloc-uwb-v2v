@@ -16,6 +16,7 @@ The code was written with AI assistance (Claude, Anthropic); see the article's A
 | `run_stress.py` | Test set C: stress tests and ablations (4,000,000+) |
 | `run_ext.py` | Protocol `prereg_D.md`: test set D (5,000,000+), centralized reference, PCRLB |
 | `run_ext2.py` | Exploratory: centralized reference with matched information, MCC-HybLoc |
+| `run_G.py`, `run_G3.py`, `analyse_G*.py` | Protocol `prereg_G.md`: MCC safeguard (design 9,000,000+, test 9,500,000+) and cooperative Cramér–Rao bound |
 | `run_F.py`, `analyse_F.py` | Protocol `prereg_F.md`: MCC in every vehicle (test-E seeds) and bias sweep (8,000,000+) |
 | `run_E.py`, `analyse_E.py` | Protocol `prereg_E.md`: confirmatory test set E (6,000,000+ / 6,500,000+ / 7,000,000+), Huber-UKF |
 | `analyse_*.py`, `figs_*.py` | Tables (CSV) and figures |
