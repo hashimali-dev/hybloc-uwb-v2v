@@ -1,0 +1,132 @@
+{
+ "HL1": {
+  "ratio_HybLoc_over_UKFG": 0.36094614722006896,
+  "ci95": [
+   0.3206134981490509,
+   0.4092027919647513
+  ],
+  "met": true
+ },
+ "HL3": {
+  "mean_diff_m": -0.0012940733854602843,
+  "ci95": [
+   -0.0025403212111641807,
+   -0.00010370970248038504
+  ],
+  "met": true
+ },
+ "HL2": {
+  "anees_median_real": 5.410366504123749,
+  "anees_median_gauss": 3.0711011306399207
+ },
+ "degradation": {
+  "ego_block/HybLoc": {
+   "ratio_real_over_gauss": 1.527437633676633,
+   "ci95": [
+    1.435824142941534,
+    1.6266632647184558
+   ],
+   "reading": "moderate degradation",
+   "runs": 100
+  },
+  "ego_block/MCC-HybLoc": {
+   "ratio_real_over_gauss": 1.5778643941115322,
+   "ci95": [
+    1.4763080653842275,
+    1.6916687868267029
+   ],
+   "reading": "moderate degradation",
+   "runs": 100
+  },
+  "nom_block/HybLoc": {
+   "ratio_real_over_gauss": 1.0851721593928638,
+   "ci95": [
+    1.0672056061237742,
+    1.1028516896976501
+   ],
+   "reading": "little degradation",
+   "runs": 100
+  },
+  "nom_block/MCC-HybLoc": {
+   "ratio_real_over_gauss": 1.2774204680996275,
+   "ci95": [
+    1.2221504453743899,
+    1.3372121633163525
+   ],
+   "reading": "moderate degradation",
+   "runs": 100
+  },
+  "X_ego_allepoch/HybLoc": {
+   "ratio_real_over_gauss": 1.567109667729505,
+   "ci95": [
+    1.4628403014149651,
+    1.6700135678858214
+   ],
+   "reading": "moderate degradation",
+   "runs": 100
+  },
+  "X_ego_allepoch/MCC-HybLoc": {
+   "ratio_real_over_gauss": 1.6132718879708343,
+   "ci95": [
+    1.4963004772194104,
+    1.7286227325591705
+   ],
+   "reading": "moderate degradation",
+   "runs": 100
+  },
+  "ego_p105/HybLoc": {
+   "ratio_real_over_gauss": 1.5706955542832828,
+   "ci95": [
+    1.4591875833631596,
+    1.6882032068364667
+   ],
+   "reading": "moderate degradation",
+   "runs": 50
+  },
+  "ego_p105/MCC-HybLoc": {
+   "ratio_real_over_gauss": 1.598236946215058,
+   "ci95": [
+    1.4768311568770156,
+    1.7272401348683744
+   ],
+   "reading": "moderate degradation",
+   "runs": 50
+  },
+  "ego_p104/HybLoc": {
+   "ratio_real_over_gauss": 0.9404676313965156,
+   "ci95": [
+    0.8798704514170734,
+    1.0058574244157803
+   ],
+   "reading": "little degradation",
+   "runs": 50
+  },
+  "ego_p104/MCC-HybLoc": {
+   "ratio_real_over_gauss": 0.954496659507297,
+   "ci95": [
+    0.8969564399154232,
+    1.01590723865181
+   ],
+   "reading": "little degradation",
+   "runs": 50
+  },
+  "ego_allrange/HybLoc": {
+   "ratio_real_over_gauss": 1.5321607716091945,
+   "ci95": [
+    1.4031653424721304,
+    1.6590279081893977
+   ],
+   "reading": "moderate degradation",
+   "runs": 50
+  },
+  "ego_allrange/MCC-HybLoc": {
+   "ratio_real_over_gauss": 1.5768203656008968,
+   "ci95": [
+    1.438570319330503,
+    1.716422593045028
+   ],
+   "reading": "moderate degradation",
+   "runs": 50
+  }
+ }
+}

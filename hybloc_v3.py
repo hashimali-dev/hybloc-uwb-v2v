@@ -505,6 +505,22 @@ def run_ls(d):
 ALL = ["DR", "LS", "EKF", "UKF", "MCC-UKF", "UKF+G", "CI-plain", "CI-accept", "HybLoc"]
 
 
+def v2v_pool_errors(rng, n, nb, seqs, mode="block", hold=10):
+    """Protocol L: V2V range errors drawn from real residual sequences (list of 1-D arrays, 1 Hz).
+    block: per neighbor a random sequence and start, each residual held for `hold` epochs (1 s at 10 Hz),
+    wrapping around; iid: independent draws from all residuals."""
+    out = np.empty((n, nb))
+    if mode == "iid":
+        allr = np.concatenate(seqs)
+        return allr[rng.integers(0, allr.size, (n, nb))]
+    need = -(-n // hold)
+    for j in range(nb):
+        s = seqs[rng.integers(len(seqs))]
+        idx = (rng.integers(s.size) + np.arange(need)) % s.size
+        out[:, j] = np.repeat(s[idx], hold)[:n]
+    return out
+
+
 def simulate(rng, p):
     t, ego_xy, nb_xy = trajectories(p["T"])
     nb_xy = nb_xy[:p["n_nb"]]
@@ -522,11 +538,17 @@ def simulate(rng, p):
         true_rho = np.stack([np.hypot(*(ego["xy"] - d["xy"]).T) for d in nbs], 1)
     else:
         true_rho = np.zeros((t.size, 0))
-    rho = true_rho + rng.normal(0, p["sig_v2v"], true_rho.shape)
+    if p.get("v2v_pool") is not None and n:          # protocol L: real V2V residuals (LUCOOP)
+        rho = true_rho + v2v_pool_errors(rng, t.size, n, p["v2v_pool"], p.get("v2v_pool_mode", "block"))
+    else:
+        rho = true_rho + rng.normal(0, p["sig_v2v"], true_rho.shape)
     if p.get("v2v_nlos", 0) > 0 and n:
         rho = rho + nlos_chain(rng, t.size, n, p["v2v_nlos"], p["nlos_mean"])
+    bern = rng.random(true_rho.shape) >= p["loss"]
+    if p.get("v2v_offsets") is not None and n:      # protocol L, post hoc S1: constant offset per link (drawn last)
+        rho = rho + np.asarray(p["v2v_offsets"])[rng.integers(0, len(p["v2v_offsets"]), n)][None, :]
     nbr = dict(n=n, est=est, cov=cov, rho=rho, nb_err=est[:, :, :2] - np.stack([d["xy"] for d in nbs], 1) if n else None,
-               ok=true_rho < p["v2v_max"], beacon=rng.random(true_rho.shape) >= p["loss"])
+               ok=true_rho < p["v2v_max"], beacon=bern)
     return dict(t=t, ego=ego, nbr=nbr, nbs=nbs)
 
 

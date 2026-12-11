@@ -14,6 +14,13 @@ if [ -f "${HYBLOC_POOLS:-data_util/pools}/los_tdoa_err.npy" ]; then
   [ -f "${HYBLOC_POOLS:-data_util/pools}/seq_pools.npz" ] && python run_E.py && python analyse_E.py && python run_F.py && python analyse_F.py
   python run_G.py && python analyse_G.py design && python run_G.py --test SF && python analyse_G.py test SF
   python run_G3.py && python analyse_G3.py
+  # Protocol L (prereg_L.md): needs internet access to data.uni-hannover.de (LUCOOP, CC BY-NC 3.0; not redistributed)
+  if python fetch_lucoop.py; then
+    python analyse_L1.py data_lucoop/x results/L1 && python run_L.py results/L1/L_v2v_pools.npz \
+      && python analyse_L.py "${HYBLOC_WORK:-work}/.cache/L_rows.json" results/L2 && python run_L_post.py results/L1/L_v2v_pools.npz
+  else
+    echo "LUCOOP download failed: skipping protocol L"
+  fi
 else
   echo "UTIL pools not found: skipping test set D, centralized reference and PCRLB (run_ext.py, run_ext2.py)"
 fi

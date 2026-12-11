@@ -17,6 +17,7 @@ The code was written with AI assistance (Claude, Anthropic); see the article's A
 | `run_ext.py` | Protocol `prereg_D.md`: test set D (5,000,000+), centralized reference, PCRLB |
 | `run_ext2.py` | Exploratory: centralized reference with matched information, MCC-HybLoc |
 | `run_G.py`, `run_G3.py`, `analyse_G*.py` | Protocol `prereg_G.md`: MCC safeguard (design 9,000,000+, test 9,500,000+) and cooperative Cramér–Rao bound |
+| `fetch_lucoop.py`, `analyse_L1.py`, `run_L.py`, `analyse_L.py`, `run_L_post.py` | Protocol `prereg_L.md`: real vehicular UWB range residuals from the public LUCOOP dataset (downloaded, not redistributed), network runs with real V2V errors (10,000,000+) and post hoc sensitivity analyses |
 | `run_F.py`, `analyse_F.py` | Protocol `prereg_F.md`: MCC in every vehicle (test-E seeds) and bias sweep (8,000,000+) |
 | `run_E.py`, `analyse_E.py` | Protocol `prereg_E.md`: confirmatory test set E (6,000,000+ / 6,500,000+ / 7,000,000+), Huber-UKF |
 | `analyse_*.py`, `figs_*.py` | Tables (CSV) and figures |
@@ -35,6 +36,15 @@ python make_pools.py <path>/identification-dataset data_util/pools
 python make_pools_seq.py <path>/identification-dataset data_util/pools
 python check_obstacles.py <path>/identification-dataset
 ./run_all.sh          # several hours on 2 cores; checkpoints let you stop and resume
+```
+
+Protocol L uses the LUCOOP dataset (Axmann et al., IEEE IV 2023, doi:10.1109/IV55152.2023.10186693; data DOI 10.25835/75o9yrc0;
+licence CC BY-NC 3.0). `fetch_lucoop.py` downloads only the UWB log, trajectories and transformations (about 35 MB, checksums
+verified) into `data_lucoop/`; neither the data nor the derived residual pools are redistributed here. Only aggregate
+statistics (`results_published/testL1_summary.json`) and simulation results are published.
+
+```bash
+python fetch_lucoop.py && python analyse_L1.py data_lucoop/x results/L1
 ```
 
 `run_all.sh` writes raw rows to `work/.cache/`, tables and figures to `results/`, and `results/reproduction_report.json`,

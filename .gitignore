@@ -3,3 +3,4 @@ data_util/
 __pycache__/
 *.pyc
 results/
+data_lucoop/
