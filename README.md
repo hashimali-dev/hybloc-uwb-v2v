@@ -1,7 +1,7 @@
-# HybLoc — gating or correntropy? Loop-free cooperative UWB localization of vehicles in GNSS-denied car parks
+# HybLoc — gating versus correntropy in loop-free cooperative UWB localization of vehicles in GNSS-denied car parks
 
 Simulator, estimators, experiment scripts and published per-run results of the article
-*"Gating or Correntropy? Loop-Free Cooperative UWB Localization of Vehicles in GNSS-Denied Car Parks — A Reproducible Evaluation"*.
+*"Gating Versus Correntropy in Loop-Free Cooperative UWB Localization of Vehicles in GNSS-Denied Car Parks: A Reproducible Evaluation"*.
 
 The code was written with AI assistance (Claude, Anthropic); see the article's AI-use declaration.
 
